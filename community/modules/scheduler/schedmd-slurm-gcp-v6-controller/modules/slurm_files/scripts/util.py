@@ -2369,19 +2369,19 @@ class Lookup:
     def instance(self, instance_name: str) -> Optional[Instance]:
         return self.instances().get(instance_name)
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def _get_reservation(self, project: str, zone: str, name: str) -> Any:
         """See https://cloud.google.com/compute/docs/reference/rest/v1/reservations"""
         req = self.compute.reservations().get(project=project, zone=zone, reservation=name)
         return ensure_execute(req)
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig(self, project: str, region: str, self_link: str) -> Any:
         """https://cloud.google.com/compute/docs/reference/rest/v1/regionInstanceGroupManagers"""
         req = self.compute.regionInstanceGroupManagers().get(project=project, region=region, instanceGroupManager=self_link)
         return ensure_execute(req)
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig_instances(self, project: str, region: str, self_link: str) -> Any:
         """Returns all managed instances for a given MIG, handling pagination."""
         all_instances = []
@@ -2403,7 +2403,7 @@ class Lookup:
                 break
         return {"managedInstances": all_instances}
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig_instance_names(self, project: str, region: str, self_link: str) -> Set[str]:
         """Returns the set of short instance names currently managed by a given MIG."""
         mig_insts = self.get_mig_instances(project, region, self_link)
@@ -2420,7 +2420,7 @@ class Lookup:
                 names.add(name)
         return names
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig_repairing_instances(self, project: str, region: str, self_link: str) -> Set[str]:
         """Returns the set of instance names currently in REPAIRING state in a given MIG."""
         mig_insts = self.get_mig_instances(project, region, self_link)
@@ -2434,7 +2434,7 @@ class Lookup:
                     repairing.add(name)
         return repairing
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig_creating_instances(self, project: str, region: str, self_link: str) -> Set[str]:
         """Returns the set of short instance names currently in CREATING state in a given MIG."""
         mig_insts = self.get_mig_instances(project, region, self_link)
@@ -2448,7 +2448,7 @@ class Lookup:
                     creating.add(name)
         return creating
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig_instance_errors(
         self, project: str, region: str, self_link: str
     ) -> Dict[str, Tuple[str, str, str]]:
@@ -2503,7 +2503,7 @@ class Lookup:
         self.get_mig_creating_instances.cache_clear()
         self.get_mig_instance_errors.cache_clear()
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def get_mig_list(
         self, project: str, region: Optional[str] = None, zone: Optional[str] = None
     ) -> Any:
@@ -2514,7 +2514,7 @@ class Lookup:
             req = self.compute.regionInstanceGroupManagers().list(project=project, region=region)
         return ensure_execute(req)
 
-    @lru_cache()
+    @lru_cache(maxsize=None)
     def _get_future_reservation(self, project:str, zone:str, name: str) -> Any:
         """See https://cloud.google.com/compute/docs/reference/rest/v1/futureReservations"""
         req = self.compute.futureReservations().get(project=project, zone=zone, futureReservation=name)

@@ -2692,3 +2692,38 @@ def test_reservation_lookups_retry_via_ensure_execute(mocker):
     assert res_req.execute.call_count == 2
     assert lkp._get_future_reservation("p", "us-central1-a", "fut-1") == {"name": "fut-1"}
     assert fut_req.execute.call_count == 2
+
+
+def test_gce_lookups_are_fetched_once_per_resource_above_128_resources(mocker):
+    # slurmsync asks about every node, so the lookups for a nodeset come round once per node.
+    names = [f"r{i}" for i in range(200)]
+    compute = Mock()
+    mig_req = compute.regionInstanceGroupManagers.return_value.listManagedInstances.return_value
+    mig_req.execute.return_value = {"managedInstances": []}
+    get_req = compute.regionInstanceGroupManagers.return_value.get.return_value
+    get_req.execute.return_value = {"name": "mig"}
+    list_req = compute.regionInstanceGroupManagers.return_value.list.return_value
+    list_req.execute.return_value = {"items": []}
+    fut_req = compute.futureReservations.return_value.get.return_value
+    fut_req.execute.return_value = {"name": "fut"}
+    res_req = compute.reservations.return_value.get.return_value
+    res_req.execute.return_value = {"name": "res"}
+    mocker.patch.object(util.Lookup, "compute", new_callable=PropertyMock, return_value=compute)
+    lkp = util.Lookup(TstCfg())
+
+    for _ in range(3):
+        for name in names:
+            lkp.get_mig_repairing_instances("p", "us-central1", name)
+            lkp.get_mig_creating_instances("p", "us-central1", name)
+            lkp.get_mig_instance_errors("p", "us-central1", name)
+            lkp.get_mig_instance_names("p", "us-central1", name)
+            lkp.get_mig("p", "us-central1", name)
+            lkp.get_mig_list("p", region=name)
+            lkp._get_future_reservation("p", "us-central1-a", name)
+            lkp._get_reservation("p", "us-central1-a", name)
+
+    assert mig_req.execute.call_count == len(names)
+    assert get_req.execute.call_count == len(names)
+    assert list_req.execute.call_count == len(names)
+    assert fut_req.execute.call_count == len(names)
+    assert res_req.execute.call_count == len(names)
